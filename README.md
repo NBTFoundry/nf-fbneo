@@ -131,11 +131,12 @@ Per-game DIP switches are not offered.
 ## Bridge
 
 The package carries the guest (built with the NBT toolchain, run by NBT
-Manager's `nbt-runner`) and declares bridge 1.7: `show`, `controller`, `files`
-and `runner` required, `status`, `live-settings` and `gamepad` optional, and
+Manager's `nbt-runner`) and declares bridge 1.11: `show`, `controller`, `files`
+and `runner` required, `status`, `live-settings`, `gamepad` and `companion`
+(the phone page) optional, and
 the files policy `zip,7z|512|16384`. It also carries what the phone app shows
 before an install (the FinalBurn Neo version, the project, the licence,
-notices), so it needs NBT Manager 0.3.1 or later. FinalBurn Neo reports the game played as
+notices), so it needs NBT Manager 0.8.0 or later. FinalBurn Neo reports the game played as
 its status. NBT Manager keeps its standard error as its log (shown, shared and
 cleared from the phone app); the Debug log setting adds tracing and the core's
 debug messages.
@@ -163,7 +164,7 @@ game is needed.
 Head unit: FinalBurn Neo holds LGPL code (two sound chips), so the application
 is a **guest** (`sdk/docs/native-apps.md`): built with the NBT toolchain (`make
 -C ../sdk toolchain` once) and run as its own process by the `nbt-runner` NBT
-Manager ships (bridge 1.7, `runner`).
+Manager ships (`runner`).
 
 ```sh
 make -j"$(nproc)" guest                                  # build/nbt-fbneo.guest
