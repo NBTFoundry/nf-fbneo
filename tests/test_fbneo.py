@@ -224,7 +224,7 @@ class PlayTest(unittest.TestCase):
         self.press(0)
         self.tap(SOUTH)
         app.wait(r"Romset description: Space Invaders")
-        app.wait(r"game invaders\.zip: \d+x\d+, (59|60)\.\d+ fps")
+        app.wait(r"game: \d+x\d+, (59|60)\.\d+ fps")
         self.play(1.5)
         self.menu(1)  # Save state
         app.wait(r"State saved in slot 1")
@@ -239,7 +239,7 @@ class PlayTest(unittest.TestCase):
         # Space Invaders' monitor stands on its side: its 3:4 picture is the
         # frame turned a quarter.
         app = self.start("--game", "invaders.zip")
-        app.wait(r"game invaders\.zip: \d+x\d+, .*, aspect 0\.750, 1 quarter turns$")
+        app.wait(r"game: \d+x\d+, .*, aspect 0\.750, 1 quarter turns$")
         self.play(0.5)
         self.assertEqual(app.stop(), 0)
 
