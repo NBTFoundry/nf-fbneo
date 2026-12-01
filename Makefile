@@ -34,7 +34,8 @@ CORE_SRC := third_party/fbneo
 CORE_GIT_DIR := $(shell git -C $(CORE_SRC) rev-parse --absolute-git-dir 2>/dev/null)
 CORE_LIB_NAME := libfbneo.a
 # Every driver (upstream's default subset, "all"), the C 68000 core (no
-# Cyclone: Thumb-free ARM state, no unaligned access), no NEON.
+# Cyclone: Thumb-free ARM state, no unaligned access). Keep upstream's
+# GCC-specific NEON flags off with the Clang toolchain.
 CORE_MAKE_ARGS := platform=unix fpic= USE_CYCLONE=0 HAVE_NEON=0
 core_dir = $(BUILD_DIR)/core/$(1)
 # Changes upstream's sources need on the head unit, applied to the copy:
@@ -86,8 +87,12 @@ $(call core_lib,asan): FORCE
 # The guest: the NBT toolchain's flags and runtime (sdk/module/flags.mk).
 # C++11 rather than upstream's C++98: libc++ in C++03 mode does not build
 # with picolibc's _Static_assert macro.
-CORE_GUEST_CFLAGS := -w
-CORE_GUEST_CXXFLAGS := -w -std=gnu++11
+# Select the guest core's instruction set while keeping the SDK's softfp ABI
+# and strict alignment. FBNEO_NEON=0 builds the scalar baseline.
+FBNEO_NEON ?= 1
+CORE_GUEST_NEON_FLAGS := $(if $(filter 1,$(FBNEO_NEON)),-mfpu=neon)
+CORE_GUEST_CFLAGS := -w $(CORE_GUEST_NEON_FLAGS)
+CORE_GUEST_CXXFLAGS := -w -std=gnu++11 $(CORE_GUEST_NEON_FLAGS)
 CORE_ENV_guest = CFLAGS="$(NBT_MOD_CFLAGS)" CXXFLAGS="$(NBT_MOD_CXXFLAGS)"
 CORE_ARGS_guest = CC="$(NBT_MOD_CC)" CXX="$(NBT_MOD_CXX)" AR="$(NBT_MOD_AR)" \
 	NBT_CORE_CFLAGS="$(CORE_GUEST_CFLAGS)" NBT_CORE_CXXFLAGS="$(CORE_GUEST_CXXFLAGS)"

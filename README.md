@@ -190,10 +190,10 @@ its default subset) builds the core, unchanged, in a copy of the submodule's
 its sources); `tools/core.mk`, read after it, archives upstream's object list
 into a static library and records its defines and include folders for
 `src/games.cpp`, which reads FinalBurn Neo's driver table. The guest uses the
-C 68000 core (no Cyclone: its assembly relies on unaligned access, which
-guests leave off until the car session settles it), no NEON, and one flag after
-upstream's own: C++11 (libc++ does not build as C++03 with picolibc's
-`_Static_assert`).
+C 68000 core and keeps the SDK's strict alignment and softfp calling
+convention. The guest core builds with `-mfpu=neon`, and `make guest
+FBNEO_NEON=0` builds its scalar baseline. C++11 lets upstream compile with
+libc++ and picolibc's `_Static_assert`.
 
 ## Releases
 
