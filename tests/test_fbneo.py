@@ -6,6 +6,7 @@ expects, so the core takes the set as its own. The game list (titles, BIOS
 sets left out), the zipped set running turned upright, save states and
 --game; and the signed package's declaration."""
 
+import io
 import os
 from pathlib import Path
 import re
@@ -24,7 +25,7 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 APP = Path(os.environ.get("NBT_FBNEO_APP", ROOT / "build/nbt-fbneo-host"))
 MGR_DIR = Path(os.environ.get("NBT_MGR_DIR", ROOT.parent / "manager"))
-DRIVER = ROOT / "third_party/fbneo/src/burn/drv/pre90s/d_invaders.cpp"
+DRIVERS = ROOT / "third_party/fbneo/src/burn/drv"
 
 SOUTH, VIEW, MENU, DOWN = 1 << 0, 1 << 6, 1 << 7, 1 << 12
 XBOX = 1
@@ -32,15 +33,20 @@ XBOX = 1
 # What the program writes to RAM: the complement of these bytes, so they are
 # nowhere in the program itself.
 MARKER = b"NBT FBNEO RUNS"
+# Work RAM uses the 68000 core's word-swapped layout.
+CPS1_MARKER = b"BNAT"
+
+
+def driver_roms(filename, table):
+    """Read upstream's ROM names, sizes and checksums from the driver table."""
+    text = (DRIVERS / filename).read_text(encoding="latin-1")
+    desc = re.search(rf"{table}\[\] = \{{(.*?)\n\}};", text, re.S).group(1)
+    return [(name, int(size, 16), int(crc, 16)) for name, size, crc in
+            re.findall(r'\{\s*"([^"]+)",\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),', desc)]
 
 
 def invaders_roms():
-    """The ROMs of upstream's invaders driver (name, size, CRC-32), read from
-    its source: the one list of them."""
-    text = DRIVER.read_text(encoding="latin-1")
-    desc = re.search(r"invadersRomDesc\[\] = \{(.*?)\n\};", text, re.S).group(1)
-    return [(name, int(size, 16), int(crc, 16)) for name, size, crc in
-            re.findall(r'\{ "([^"]+)",\s*(0x[0-9a-fA-F]+),\s*(0x[0-9a-fA-F]+),', desc)]
+    return driver_roms("pre90s/d_invaders.cpp", "invadersRomDesc")
 
 
 def i8080_program() -> bytes:
@@ -85,14 +91,40 @@ def forge(data: bytes, size: int, crc: int) -> bytes:
 def romset_zip() -> bytes:
     """invaders.zip: the program in the first ROM, the others empty, each
     with the driver's CRC-32."""
-    out = Path(tempfile.mkstemp(suffix=".zip")[1])
-    try:
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-            for n, (name, size, crc) in enumerate(invaders_roms()):
-                z.writestr(name, forge(i8080_program() if n == 0 else b"", size, crc))
-        return out.read_bytes()
-    finally:
-        out.unlink()
+    return zip_roms(invaders_roms(), [i8080_program()])
+
+
+def zip_roms(roms, contents):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as romset:
+        for i, (name, size, crc) in enumerate(roms):
+            romset.writestr(name, forge(contents[i] if i < len(contents) else b"", size, crc))
+    return out.getvalue()
+
+
+def cps1_romset_zip() -> bytes:
+    """Synthetic 1941 set. The test marker is reached only after the long
+    at address $ff0002 has been read, overwritten and read back correctly."""
+    program = bytes.fromhex(
+        "46fc2700 "            # move.w #$2700,sr (mask interrupts)
+        "33fc112200ff0002 "    # seed work RAM with two aligned word stores
+        "33fc334400ff0004 "
+        "203900ff0002 "        # move.l $ff0002.l,d0
+        "0c8011223344 66fe "   # compare; loop on failure
+        "23fc89abcdef00ff0002 "  # move.l #$89abcdef,$ff0002.l
+        "203900ff0002 "
+        "0c8089abcdef 66fe "   # compare again
+        "33fc4e4200ff0010 "    # write the pass marker to work RAM
+        "33fc544100ff0012 "
+        "60fe"                # wait
+    )
+    # Reset stack and PC, with all exception vectors set to a separate loop.
+    code = bytearray(struct.pack(">II", 0xFFFFF0, 0x200) + struct.pack(">I", 0x1F0) * 126)
+    code[0x1F0:0x1F2] = bytes.fromhex("60fe")
+    code.extend(program)
+    roms = driver_roms("capcom/d_cps1.cpp", "NTFODrvRomDesc")
+    # The driver interleaves the first two ROMs; the audio CPU just halts.
+    return zip_roms(roms, [code[::2], code[1::2]] + [b""] * 7 + [b"\x76"])
 
 
 def complement(data: bytes) -> bytes:
@@ -156,7 +188,7 @@ class RomsetTest(unittest.TestCase):
     def test_the_romset_has_the_drivers_crcs(self):
         roms = invaders_roms()
         self.assertEqual(len(roms), 4)
-        with zipfile.ZipFile(__import__("io").BytesIO(romset_zip())) as z:
+        with zipfile.ZipFile(io.BytesIO(romset_zip())) as z:
             for name, size, crc in roms:
                 info = z.getinfo(name)
                 self.assertEqual((info.file_size, info.CRC), (size, crc))
@@ -241,6 +273,17 @@ class PlayTest(unittest.TestCase):
         app = self.start("--game", "invaders.zip")
         app.wait(r"game: \d+x\d+, .*, aspect 0\.750, 1 quarter turns$")
         self.play(0.5)
+        self.assertEqual(app.stop(), 0)
+
+    def test_cps1_can_read_and_write_longs_at_two_byte_alignment(self):
+        (self.files / "1941.zip").write_bytes(cps1_romset_zip())
+        app = self.start("--game", "1941.zip")
+        app.wait(r"game: 384x224, .* fps")
+        self.play(0.5)
+        self.menu(1)
+        app.wait(r"State saved in slot 1")
+        state = (self.data / "states" / "1941.zip.state1").read_bytes()
+        self.assertIn(CPS1_MARKER, state)
         self.assertEqual(app.stop(), 0)
 
 

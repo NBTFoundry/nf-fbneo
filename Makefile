@@ -88,8 +88,8 @@ $(call core_lib,asan): FORCE
 # C++11 rather than upstream's C++98: libc++ in C++03 mode does not build
 # with picolibc's _Static_assert macro.
 # Select the guest core's instruction set while keeping the SDK's softfp ABI
-# and strict alignment. FBNEO_NEON=0 builds the scalar baseline.
-FBNEO_NEON ?= 1
+# and strict alignment. Enable NEON explicitly for head-unit comparisons.
+FBNEO_NEON ?= 0
 CORE_GUEST_NEON_FLAGS := $(if $(filter 1,$(FBNEO_NEON)),-mfpu=neon)
 CORE_GUEST_CFLAGS := -w $(CORE_GUEST_NEON_FLAGS)
 CORE_GUEST_CXXFLAGS := -w -std=gnu++11 $(CORE_GUEST_NEON_FLAGS)
@@ -118,7 +118,7 @@ ASAN_FLAGS := -O1 -g -fsanitize=address -fno-omit-frame-pointer
 # archive only what is already wanted).
 CORE_HOST_LDLIBS := -lm -lpthread
 
-.PHONY: all host test test-asan check-static-init format guest vm-test package package-args notice clean
+.PHONY: all host test test-asan check-static-init format guest vm-test vm-test-align package package-args notice clean
 
 all: host test
 
@@ -238,6 +238,7 @@ guest: $(GUEST_APP)
 # sdk/docs/native-apps.md for what its nbt-runner needs): a health check, then the romset of
 # tests/test_fbneo.py played, which must draw frames and stop cleanly. ---
 VM_GAME := $(BUILD_DIR)/vm/invaders.zip
+VM_ALIGN_GAME := $(BUILD_DIR)/vm/1941.zip
 VM_PLAY := NBT_LAUNCH=user NBT_SURFACE=5 NBT_RUNNER_FAKE_GL=1 NBT_RUNNER_FAKE_AUDIO=1 \
 	NBT_DATA_DIR=/dev/shmem NBT_FILES_DIR=/proc/boot
 
@@ -245,6 +246,11 @@ $(VM_GAME): tests/test_fbneo.py
 	@mkdir -p $(dir $@)
 	python3 -c 'import sys; sys.path.insert(0, "tests"); import test_fbneo; \
 		open(sys.argv[1], "wb").write(test_fbneo.romset_zip())' $@
+
+$(VM_ALIGN_GAME): tests/test_fbneo.py
+	@mkdir -p $(@D)
+	python3 -c 'import sys; sys.path.insert(0, "tests"); import test_fbneo; \
+		open(sys.argv[1], "wb").write(test_fbneo.cps1_romset_zip())' $@
 
 vm-test: $(NBT_SDK_RUNNER) $(GUEST_APP) $(VM_GAME)
 	@test -n "$(NBT_SDK_VM_RUN)" || { echo "$(NBT_SDK_ROOT) has no VM: update that SDK checkout"; exit 1; }
@@ -254,6 +260,17 @@ vm-test: $(NBT_SDK_RUNNER) $(GUEST_APP) $(VM_GAME)
 		-c "$(VM_PLAY) nbt-runner --nbt-payload /proc/boot/$(notdir $(GUEST_APP)) --game invaders.zip &" \
 		-c "waitfor /none 60" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
 		-x 'stage: check' -x 'game invaders\.zip: ' -x 'fake-gl: closed: [1-9][0-9]* frames' \
+		-x 'runner: guest exited status=0' \
+		$^
+
+# The synthetic CPS-1 program reads and writes 68000 longs at word-aligned
+# addresses. The VM traps an ARM word access at these addresses with SIGBUS.
+vm-test-align: $(NBT_SDK_RUNNER) $(GUEST_APP) $(VM_ALIGN_GAME)
+	@test -n "$(NBT_SDK_VM_RUN)" || { echo "$(NBT_SDK_ROOT) has no VM: update that SDK checkout"; exit 1; }
+	QEMU_RUN_SECS=70 $(NBT_SDK_VM_RUN) \
+		-c "$(VM_PLAY) nbt-runner --nbt-payload /proc/boot/$(notdir $(GUEST_APP)) --game 1941.zip &" \
+		-c "waitfor /none 20" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
+		-x 'game: 384x224, ' -x 'fake-gl: closed: [1-9][0-9]* frames' \
 		-x 'runner: guest exited status=0' \
 		$^
 
