@@ -45,5 +45,5 @@ jobs:
     secrets: inherit
     with:
       sdk-ref: ${{ needs.pins.outputs.sdk }}
-      build: make -j"$(nproc)" guest
+      build: make -j"$(nproc)" guest FBNEO_NEON=1
       payload: build/nbt-fbneo.guest

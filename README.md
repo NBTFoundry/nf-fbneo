@@ -191,8 +191,8 @@ its sources); `tools/core.mk`, read after it, archives upstream's object list
 into a static library and records its defines and include folders for
 `src/games.cpp`, which reads FinalBurn Neo's driver table. The guest uses the
 C 68000 core and keeps the SDK's strict alignment and softfp calling
-convention. The default guest build is scalar. `make guest FBNEO_NEON=1`
-enables NEON for head-unit benchmarks. `make vm-test-align` runs a synthetic
+convention. The default local guest build is scalar. CI and releases use
+`make guest FBNEO_NEON=1` to enable NEON. `make vm-test-align` runs a synthetic
 CPS-1 game that exercises 68000 long reads and writes at addresses aligned
 to two bytes. C++11 lets upstream compile with libc++ and picolibc's
 `_Static_assert`.

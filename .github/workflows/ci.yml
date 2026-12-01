@@ -75,4 +75,4 @@ jobs:
           submodules: true
           persist-credentials: false
       - run: make -C sdk toolchain
-      - run: make -C app -j"$(nproc)" guest
+      - run: make -C app -j"$(nproc)" guest FBNEO_NEON=1
