@@ -55,3 +55,8 @@ No game, ROM or BIOS is included.
 --text=
 --text
 Source, licences and notices: https://github.com/NBTFoundry/nf-fbneo
+
+--icon
+release/icon.png
+--name
+FinalBurn Neo
