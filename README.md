@@ -56,12 +56,12 @@ package with a ROM manager (ClrMamePro, RomVault) and the DAT files at
 (upstream's `src/burner/libretro/README.md`, "Building romsets for FBNeo"). Archives of up
 to 512 MiB each, 16 GiB in all (NBT Manager's `files` capability).
 
-- **From a USB stick** (most romsets): on the car, hold the push on FinalBurn
-  Neo in NBT Manager, then **Files** › **Import from a USB stick**: every
+- **From a USB stick** (most romsets): on the car, hold the push on FBNeo
+  in NBT Manager, then **Files** › **Import from a USB stick**: every
   archive on the stick (in folders too) is listed, one or all of them copied
   to the car as they are, unopened.
 - **From the phone:** archives up to 64 MiB: the NBT Manager app, the car,
-  FinalBurn Neo, **Files**, **Add files**.
+  FBNeo, **Files**, **Add files**.
 
 The game list names each game by FinalBurn Neo's title for it ("Metal Slug -
 Super Vehicle-001"), in title order, with "(not working)" for a set FinalBurn
