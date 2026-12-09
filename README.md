@@ -75,7 +75,9 @@ sub-folders of FinalBurn Neo's system folder).
 
 ## Playing
 
-FinalBurn Neo opens on its game list, the last game played focused. In a game,
+FinalBurn Neo opens on its game list, the last game played focused; Quit
+ends the list (up from the first game). While a game loads, the screen says
+so with a bar. In a game,
 the pause menu has Resume, Save state, Load state, the slot (1 to 4), Reset,
 Choose another game and Quit. NVRAM and EEPROM saves are written when they
 change and on leaving; they and the states stay in FinalBurn Neo's data folder
@@ -119,7 +121,7 @@ Changed from the phone app or NBT Manager's settings page; they apply at once.
 | Aspect | 4-3 (the game's screen, 3:4 when vertical), pixel (whole multiples), full | 4-3 |
 | Filter | sharp (crisp pixels, smoothed edges), smooth, nearest | sharp |
 | Neo Geo | auto (the BIOS DIP switch), mvs (arcade), aes (home console), unibios | auto |
-| CPU clock | 80, 90, 100, 110, 120 (% of the emulated CPUs' clock) | 100 |
+| CPU clock | auto, 80, 100, 150, 170, 200 (% of the emulated CPUs' clock; auto: 100, 170 for the Metal Slug series, which slows down on its own board) | auto |
 | Frame skip | off, auto (while running late), 1, 2 | off |
 | Sound | on, off | on |
 | Show FPS | off, on | off |

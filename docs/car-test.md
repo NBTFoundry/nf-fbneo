@@ -48,7 +48,7 @@ games upright, large romsets within the memory an application may use.
 | B8 | The vertical game | **Upright**, a tall picture in the middle of the screen, not lying on its side |
 | B9 | The large set, if you have one | Starts, or a clear notice; note which |
 | B10 | Settings while a game runs: **Aspect: full**, **Filter: smooth** (each applies at once); **Neo Geo: aes**, then pause menu › Choose another game › the Neo Geo game again | The home-console version of its title screen |
-| B11 | If a game ran under full speed: **Frame skip: auto**, then **CPU clock: 90** | FPS and sound with each |
+| B11 | If a game ran under full speed: **Frame skip: auto**, then **CPU clock: 80** | FPS and sound with each |
 
 ## C. Stop, start again, update
 

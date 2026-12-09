@@ -127,6 +127,21 @@ def cps1_romset_zip() -> bytes:
     return zip_roms(roms, [code[::2], code[1::2]] + [b""] * 7 + [b"\x76"])
 
 
+def neogeo_bios_zip() -> bytes:
+    """neogeo.zip: the BIOS files the driver must have (the first BIOS, the
+    Z80's, the text layer's, the zoom table), empty, with their CRC-32s."""
+    needed = ("sp-s3.sp1", "sm1.sm1", "sfix.sfix", "000-lo.lo")
+    roms = [r for r in driver_roms("neogeo/d_neogeo.cpp", "neogeoRomDesc") if r[0] in needed]
+    assert len(roms) == len(needed), roms
+    return zip_roms(roms, [])
+
+
+def mslug_romset_zip() -> bytes:
+    """mslug.zip, Metal Slug's nine ROMs (26 MiB), empty: enough for the
+    driver to load, unpack its graphics and run."""
+    return zip_roms(driver_roms("neogeo/d_neogeo.cpp", "mslugRomDesc"), [])
+
+
 def complement(data: bytes) -> bytes:
     return bytes(b ^ 0xFF for b in data)
 
@@ -286,6 +301,39 @@ class PlayTest(unittest.TestCase):
         self.assertIn(CPS1_MARKER, state)
         self.assertEqual(app.stop(), 0)
 
+    def neogeo_sets(self):
+        (self.files / "neogeo.zip").write_bytes(neogeo_bios_zip())
+        (self.files / "mslug.zip").write_bytes(mslug_romset_zip())
+
+    def test_metal_slug_runs_overclocked_and_its_load_is_counted(self):
+        """CPU clock auto: Metal Slug slows down on its own board at 100%."""
+        self.neogeo_sets()
+        app = self.start("--game", "mslug.zip", debug_log="on")
+        app.wait(r"CPU clock 170% \(auto: mslug slows down at 100%\)")
+        line = app.wait(r"load: \d+ bytes of ROM read \(\d+ expected\)")
+        read, expected = map(int, re.findall(r"\d+", line.split("load: ")[1])[:2])
+        self.assertGreater(expected, 26 * 1024 * 1024 - 1)
+        self.assertGreaterEqual(read, expected)  # and the BIOS's
+        app.wait(r"loaded in \d+ ms \(loading screen drawn \d+ times\)")
+        app.wait(r"game: 304x224, ")
+        self.play(0.5)
+        self.assertEqual(app.stop(), 0)
+
+    def test_a_clock_the_user_chose_is_kept(self):
+        self.neogeo_sets()
+        app = self.start("--game", "mslug.zip", cpu_clock="100")
+        app.wait(r"game: 304x224, ")
+        self.play(0.3)
+        self.assertEqual(app.stop(), 0)
+        self.assertNotIn("CPU clock", "\n".join(app.lines) + app.buf.decode(errors="replace"))
+
+    def test_other_games_keep_their_clock(self):
+        app = self.start("--game", "invaders.zip")
+        app.wait(r"game: \d+x\d+, ")
+        self.play(0.3)
+        self.assertEqual(app.stop(), 0)
+        self.assertNotIn("CPU clock", "\n".join(app.lines) + app.buf.decode(errors="replace"))
+
 
 class PackageTest(unittest.TestCase):
     def test_the_package_declares_files_and_its_settings(self):
@@ -324,6 +372,7 @@ class PackageTest(unittest.TestCase):
             manifest = raw[24 : 24 + int.from_bytes(raw[8:12], "big")].decode("ascii")
             self.assertIn("bridge-files=zip,7z|512|16384\n", manifest)
             for setting in ("neogeo|Neo Geo|auto|auto,mvs,aes,unibios",
+                            "cpu_clock|CPU clock|auto|auto,80,100,150,170,200",
                             "frameskip|Frame skip|off|off,auto,1,2"):
                 self.assertIn(f"setting={setting}\n", manifest)
             # What the phone app shows before an install: upstream's version, project

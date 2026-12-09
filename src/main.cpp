@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 #include "controls.hpp"
+#include "core_hooks.hpp"
 #include "games.hpp"
 #include "nbt/retro/host.hpp"
 
@@ -20,10 +21,13 @@ const char* const kExtensions[] = {"zip", "7z", NULL};
  * (src/burner/libretro/retro_common.cpp): setting value, core value. */
 const char* const kNeoGeo[] = {"auto",    "DIPSWITCH", "mvs",     "MVS_EUR", "aes",
                                "AES_EUR", "unibios",   "UNIBIOS", NULL};
-const char* const kCpuSpeed[] = {"100", "100%", "110", "110%", "120", "120%",
-                                 "90",  "90%",  "80",  "80%",  NULL};
+/* auto: 100%, but more for a game that slows down on its own board at that
+ * clock (Metal Slug 2): core_hooks.cpp. The setting is cpu_clock, no longer
+ * cpu_speed (0.3.x, 100% by default): everyone starts on auto. */
+const char* const kCpuClock[] = {"auto", "100%", "80",   "80%", "100",  "100%", "150",
+                                 "150%", "170",  "170%", "200", "200%", NULL};
 const nbt::retro::VariableMap kVariables[] = {{"neogeo", "fbneo-neogeo-mode", kNeoGeo},
-                                              {"cpu_speed", "fbneo-cpu-speed-adjust", kCpuSpeed}};
+                                              {"cpu_clock", "fbneo-cpu-speed-adjust", kCpuClock}};
 
 }  // namespace
 
@@ -40,5 +44,6 @@ int main(int argc, char** argv) {
                                          true /* BIOS sets with the games */,
                                          NULL /* each game one archive */,
                                          &fbneo::describe_game};
+  fbneo::install_core_hooks();
   return nbt::retro::run(argc, argv, config);
 }

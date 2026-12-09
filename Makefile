@@ -104,11 +104,18 @@ $(call core_lib,guest): FORCE | nbt-sdk-mod
 core_flags = $(call core_dir,$(1))/libfbneo.flags
 
 # --- Ours: the application on the SDK's libretro host ---
-APP_SRC := src/controls.cpp src/games.cpp src/main.cpp
+APP_SRC := src/controls.cpp src/core_hooks.cpp src/games.cpp src/main.cpp
+# Sources that read FinalBurn Neo's headers: built with its flags.
+CORE_USERS := games core_hooks
+# core_hooks.cpp wraps three of the core's functions at link time (its
+# comment says why): the loading bar and the CPU clock by game, with none of
+# upstream's files changed. ZipLoadFile is C++ (mangled), the others C.
+CORE_WRAPS := --wrap=BurnDrvInit --wrap=BurnDrvFrame --wrap=_Z11ZipLoadFilePhiPii
+CORE_WRAPS_HOST := -Wl,--wrap=BurnDrvInit,--wrap=BurnDrvFrame,--wrap=_Z11ZipLoadFilePhiPii
 APP_INC := $(NBT_SDK_INC) $(NBT_SDK_LIBRETRO_INC) -Isrc
 APP_CXXFLAGS := -std=c++11 -O2 -Wall -Wextra -Werror -fno-exceptions -fno-rtti $(CXXFLAGS)
 app_objs = $(patsubst %.cpp,$(OBJ_DIR)/$(1)/%.o,$(APP_SRC))
-# games.cpp reads FinalBurn Neo's driver table through its headers.
+# games.cpp and core_hooks.cpp read FinalBurn Neo's headers (CORE_USERS).
 upstream_flags = $$(cat $(call core_flags,$(1)))
 
 HOST_APP := $(BUILD_DIR)/nbt-fbneo-host
@@ -123,7 +130,8 @@ CORE_HOST_LDLIBS := -lm -lpthread
 all: host test
 
 # --- Host (Linux, X11) ---
-$(OBJ_DIR)/host/src/games.o: src/games.cpp $(call core_lib,host) $(call stamp,host)
+$(patsubst %,$(OBJ_DIR)/host/src/%.o,$(CORE_USERS)): $(OBJ_DIR)/host/src/%.o: src/%.cpp \
+		$(call core_lib,host) $(call stamp,host)
 	@mkdir -p $(dir $@)
 	$(CXX) $(APP_INC) $(APP_CXXFLAGS) $(call upstream_flags,host) -MMD -MP -c $< -o $@
 
@@ -133,13 +141,14 @@ $(OBJ_DIR)/host/src/%.o: src/%.cpp $(call stamp,host)
 
 $(HOST_APP): $(call app_objs,host) $(NBT_SDK_FRONT_HOST_LIBS) $(call core_lib,host)
 	$(CXX) $(call app_objs,host) $(NBT_SDK_FRONT_HOST_LIBS) $(call core_lib,host) $(LDFLAGS) \
-		$(NBT_SDK_HOST_LDLIBS) $(CORE_HOST_LDLIBS) -o $@
+		$(CORE_WRAPS_HOST) $(NBT_SDK_HOST_LDLIBS) $(CORE_HOST_LDLIBS) -o $@
 
 host: $(HOST_APP) $(BUILD_DIR)/controls-test
 
 # --- Sanitizer build: the core under AddressSanitizer (upstream's
 # DEBUG_ASAN), ours under UBSan too ---
-$(OBJ_DIR)/asan/src/games.o: src/games.cpp $(call core_lib,asan) $(call stamp,asan)
+$(patsubst %,$(OBJ_DIR)/asan/src/%.o,$(CORE_USERS)): $(OBJ_DIR)/asan/src/%.o: src/%.cpp \
+		$(call core_lib,asan) $(call stamp,asan)
 	@mkdir -p $(dir $@)
 	$(CXX) $(APP_INC) $(APP_CXXFLAGS) $(ASAN_FLAGS) -fsanitize=undefined $(call upstream_flags,asan) \
 		-MMD -MP -c $< -o $@
@@ -150,7 +159,7 @@ $(OBJ_DIR)/asan/src/%.o: src/%.cpp $(call stamp,asan)
 
 $(ASAN_APP): $(call app_objs,asan) $(NBT_SDK_FRONT_ASAN_LIBS) $(call core_lib,asan)
 	$(CXX) $(ASAN_FLAGS) -fsanitize=undefined $(call app_objs,asan) $(NBT_SDK_FRONT_ASAN_LIBS) \
-		$(call core_lib,asan) $(LDFLAGS) $(NBT_SDK_HOST_LDLIBS) $(CORE_HOST_LDLIBS) -o $@
+		$(call core_lib,asan) $(LDFLAGS) $(CORE_WRAPS_HOST) $(NBT_SDK_HOST_LDLIBS) $(CORE_HOST_LDLIBS) -o $@
 
 # --- Tests ---
 $(OBJ_DIR)/host/tests/%.o: tests/%.cpp $(call stamp,host)
@@ -209,7 +218,8 @@ GUEST_APP_LICENSE := LicenseRef-FBNeo AND LicenseRef-MAME AND BSD-3-Clause AND M
 MOD_APP_CXXFLAGS := $(NBT_MOD_CXXFLAGS) -O2 -std=c++11 -Wall -Wextra -Werror -fno-exceptions -fno-rtti \
 	$(APP_INC)
 
-$(OBJ_DIR)/guest/src/games.o: src/games.cpp $(call core_lib,guest) $(call stamp,guest) | nbt-sdk-mod
+$(patsubst %,$(OBJ_DIR)/guest/src/%.o,$(CORE_USERS)): $(OBJ_DIR)/guest/src/%.o: src/%.cpp \
+		$(call core_lib,guest) $(call stamp,guest) | nbt-sdk-mod
 	@mkdir -p $(dir $@)
 	$(NBT_MOD_CXX) $(MOD_APP_CXXFLAGS) $(call upstream_flags,guest) -MMD -MP -c $< -o $@
 
@@ -224,7 +234,7 @@ GUEST_UNSTRIPPED := $(BUILD_DIR)/unstripped/nbt-fbneo.guest
 
 $(GUEST_UNSTRIPPED): $(GUEST_OBJ) $(NBT_SDK_MOD_DEPS)
 	@mkdir -p $(dir $@)
-	$(call nbt_guest_link,$@,$(GUEST_OBJ),$(GUEST_APP_LICENSE))
+	$(call nbt_guest_link,$@,$(GUEST_OBJ) $(CORE_WRAPS),$(GUEST_APP_LICENSE))
 
 $(GUEST_APP): $(GUEST_UNSTRIPPED)
 	$(NBT_LLVM_BIN)/llvm-strip --strip-all -o $@ $<
