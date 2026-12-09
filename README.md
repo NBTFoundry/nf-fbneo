@@ -79,7 +79,8 @@ FinalBurn Neo opens on its game list, the last game played focused; Quit
 ends the list (up from the first game). While a game loads, the screen says
 so with a bar. In a game,
 the pause menu has Resume, Save state, Load state, the slot (1 to 4), Reset,
-Choose another game and Quit. NVRAM and EEPROM saves are written when they
+Choose another game and Quit. The list and the menus are in NBT Manager's
+look, brand theme and language. NVRAM and EEPROM saves are written when they
 change and on leaving; they and the states stay in FinalBurn Neo's data folder
 across updates.
 
@@ -107,10 +108,10 @@ and left shoulder, its kicks the bottom, right and right shoulder.
 
 In the menus the D-pad, left stick, knob or tilts move, the bottom button
 (push) chooses and the right button (BACK) goes back; LB and RB (L1, R1) jump
-ten games. The menus name the buttons of the pad in use, and a notice says
-when a pad is plugged in or removed: the iDrive controller then plays. The
-knob holds L2 or R2 for 150 ms per detent. Which pads are supported is up to
-NBT Manager (`NBTFoundry/manager: docs/gamepad-bridge.md`).
+a page; a tap on the screen chooses too. The menus name the buttons of the pad
+in use, and a notice says when a pad is plugged in or removed: the iDrive
+controller then plays. The knob holds L2 or R2 for 150 ms per detent. Which pads
+are supported is up to NBT Manager (`NBTFoundry/manager: docs/gamepad-bridge.md`).
 
 ## Settings
 
@@ -250,4 +251,6 @@ others). Original NBTFoundry logos and artwork are MPL-2.0; copyright
 permission for artwork does not grant trademark rights or imply endorsement by
 BMW AG or the FinalBurn Neo team.
 
-See [legal/README.md](legal/README.md) for third-party license notices.
+The SDK's UI kit draws the menus with LVGL (MIT) and the Montserrat and Noto
+Sans CJK fonts (OFL-1.1). See [legal/README.md](legal/README.md) for
+third-party license notices.
