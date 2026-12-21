@@ -88,9 +88,11 @@ $(call core_lib,asan): FORCE
 # C++11 rather than upstream's C++98: libc++ in C++03 mode does not build
 # with picolibc's _Static_assert macro.
 # Select the guest core's instruction set while keeping the SDK's softfp ABI
-# and strict alignment. Enable NEON explicitly for head-unit comparisons.
+# and strict alignment. Enable NEON explicitly for head-unit comparisons
+# (NBT Evo only: the SDK's NEON flag is empty with QNX_CPU=x86, the original
+# NBT, where the same C cores build for the Atom).
 FBNEO_NEON ?= 0
-CORE_GUEST_NEON_FLAGS := $(if $(filter 1,$(FBNEO_NEON)),-mfpu=neon)
+CORE_GUEST_NEON_FLAGS := $(if $(filter 1,$(FBNEO_NEON)),$(NBT_MOD_NEON))
 CORE_GUEST_CFLAGS := -w $(CORE_GUEST_NEON_FLAGS)
 CORE_GUEST_CXXFLAGS := -w -std=gnu++11 $(CORE_GUEST_NEON_FLAGS)
 CORE_ENV_guest = CFLAGS="$(NBT_MOD_CFLAGS)" CXXFLAGS="$(NBT_MOD_CXXFLAGS)"
@@ -246,7 +248,9 @@ guest: $(GUEST_APP)
 
 # --- The guest in the SDK's VM under QEMU (no GPU, no sound: both faked;
 # sdk/docs/native-apps.md for what its nbt-runner needs): a health check, then the romset of
-# tests/test_fbneo.py played, which must draw frames and stop cleanly. ---
+# tests/test_fbneo.py played, which must draw frames and stop cleanly. With
+# QNX_CPU=x86 (the original NBT; BUILD_DIR=build/x86), the frames come from
+# the CPU path (fake-video). ---
 VM_GAME := $(BUILD_DIR)/vm/invaders.zip
 VM_ALIGN_GAME := $(BUILD_DIR)/vm/1941.zip
 VM_PLAY := NBT_LAUNCH=user NBT_SURFACE=5 NBT_RUNNER_FAKE_GL=1 NBT_RUNNER_FAKE_AUDIO=1 \
@@ -269,7 +273,7 @@ vm-test: $(NBT_SDK_RUNNER) $(GUEST_APP) $(VM_GAME)
 		-c "waitfor /none 10" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
 		-c "$(VM_PLAY) nbt-runner --nbt-payload /proc/boot/$(notdir $(GUEST_APP)) --game invaders.zip &" \
 		-c "waitfor /none 60" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
-		-x 'stage: check' -x 'game: [0-9]+x[0-9]+, ' -x 'fake-gl: closed: [1-9][0-9]* frames' \
+		-x 'stage: check' -x 'game: [0-9]+x[0-9]+, ' -x 'fake-(gl|video): closed: [1-9][0-9]* frames' \
 		-x 'runner: guest exited status=0' \
 		$^
 
@@ -280,7 +284,7 @@ vm-test-align: $(NBT_SDK_RUNNER) $(GUEST_APP) $(VM_ALIGN_GAME)
 	QEMU_RUN_SECS=70 $(NBT_SDK_VM_RUN) \
 		-c "$(VM_PLAY) nbt-runner --nbt-payload /proc/boot/$(notdir $(GUEST_APP)) --game 1941.zip &" \
 		-c "waitfor /none 20" -c "slay -s TERM nbt-runner" -c "waitfor /none 3" \
-		-x 'game: 384x224, ' -x 'fake-gl: closed: [1-9][0-9]* frames' \
+		-x 'game: 384x224, ' -x 'fake-(gl|video): closed: [1-9][0-9]* frames' \
 		-x 'runner: guest exited status=0' \
 		$^
 
@@ -291,13 +295,15 @@ package-args:
 
 # --- The signed package (release/package.args describes it) ---
 PACKAGE_INPUT ?= $(GUEST_APP)
-PACKAGE := $(BUILD_DIR)/fbneo-$(APP_VERSION).nbt
+# QNX_CPU=x86: the original NBT's package, fbneo-<version>-x86.nbt.
+PACKAGE := $(BUILD_DIR)/fbneo-$(APP_VERSION)$(if $(filter x86,$(QNX_CPU)),-x86).nbt
+PACKAGE_PLATFORM := $(if $(filter x86,$(QNX_CPU)),--platform qnx6.5-x86)
 
 package: $(PACKAGE_INPUT)
 	@test -f "$(APP_KEY)" || { echo "APP_KEY must name the RSA signing key"; exit 1; }
 	@test -f "$(NBT_MGR_DIR)/tools/package.py" || { echo "NBT_MGR_DIR=$(NBT_MGR_DIR) has no tools/package.py"; exit 1; }
 	rm -f $(PACKAGE)
-	python3 $(NBT_MGR_DIR)/tools/package.py @release/package.args \
+	python3 $(NBT_MGR_DIR)/tools/package.py @release/package.args $(PACKAGE_PLATFORM) \
 		--version "$(APP_VERSION)" \
 		--sequence "$(APP_SEQ)" \
 		--key "$(APP_KEY)" \
