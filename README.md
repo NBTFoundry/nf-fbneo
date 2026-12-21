@@ -23,7 +23,7 @@ as FinalBurn Neo reads them; they come from a USB stick or the NBT Manager phone
 app, copied to the head unit's hard disk. Installed and launched through NBT
 Manager.
 
-**Supported head units:** BMW NBT Evo (iDrive 6). The [original NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+**Supported head units:** BMW NBT EVO (iDrive 6). The [NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
 has a separate beta build, drawn by the CPU.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
@@ -186,7 +186,7 @@ a head unit", says what building it takes). `make notice` writes
 `legal/NOTICE.txt`. The package tests need the manager's `build/nbt-verify` (or
 `NBT_VERIFY`), with `--platform` for the x86 one.
 
-The original NBT (x86, `sdk/docs/native-apps.md`) runs the same sources: add
+The NBT (x86, `sdk/docs/native-apps.md`) runs the same sources: add
 `QNX_CPU=x86 BUILD_DIR=build/x86` to these three (`build/x86/fbneo-<version>-x86.nbt`,
 a guest of about 52 MiB; its `vm-test` needs the unit's libraries in
 `QNX_SCREEN_LIBDIR`). Its GPU has no shader compiler: the SDK's libretro host
@@ -203,7 +203,7 @@ into a static library and records its defines and include folders for
 `src/games.cpp`, which reads FinalBurn Neo's driver table. The guest uses the
 C 68000 core and keeps the SDK's strict alignment and softfp calling
 convention. The default local guest build is scalar. CI and releases use
-`make guest FBNEO_NEON=1` to enable NEON on NBT Evo. The original NBT's guest
+`make guest FBNEO_NEON=1` to enable NEON on NBT EVO. The NBT's guest
 (`QNX_CPU=x86`) builds the same C cores for its Atom: FinalBurn Neo has no
 ARM-only code in this build (no Cyclone, no NEON there). `make vm-test-align` runs a synthetic
 CPS-1 game that exercises 68000 long reads and writes at addresses aligned
@@ -218,7 +218,7 @@ tag runs `.github/workflows/release.yml`: NBT Manager's application release work
 builds the guest on a plain runner with the NBT toolchain (no private image),
 signs it with the apps key after a maintainer approves the run (the `release`
 environment, secret `APPS_SIGNING_KEY`, tags `v*` only) and publishes
-`fbneo-X.Y.Z.nbt` and `fbneo-X.Y.Z-x86.nbt` (the original NBT), sequence
+`fbneo-X.Y.Z.nbt` and `fbneo-X.Y.Z-x86.nbt` (the NBT), sequence
 `X*1000000 + Y*1000 + Z`. `release/sdk.ref` is the SDK commit both build
 against: [SDK 0.23.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.23.0).
 
@@ -230,7 +230,7 @@ against: [SDK 0.23.0](https://github.com/NBTFoundry/sdk/releases/tag/v0.23.0).
 - Vertical games upright and at their aspect.
 - The profile follows a pad plugged in and out; the iDrive controller plays
   without one.
-- The original NBT: speed on its Atom with the frame scaled by the CPU (Show
+- The NBT: speed on its Atom with the frame scaled by the CPU (Show
   FPS; Frame skip, then the CPU clock when late), sound, controls and the
   return to iDrive.
 
