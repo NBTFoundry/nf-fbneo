@@ -23,7 +23,7 @@ as FinalBurn Neo reads them; they come from a USB stick or the NBT Manager phone
 app, copied to the head unit's hard disk. Installed and launched through NBT
 Manager.
 
-**Supported head units:** BMW NBT Evo (iDrive 6). The [earlier NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
+**Supported head units:** BMW NBT Evo (iDrive 6). The [original NBT](https://nbtfoundry.github.io/compatibility.html#original-nbt)
 has a separate beta build, drawn by the CPU.
 
 Part of [NBTFoundry](https://github.com/NBTFoundry):
